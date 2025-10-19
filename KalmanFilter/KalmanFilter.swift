@@ -85,7 +85,11 @@ public struct KalmanFilter<Type: KalmanInput>: KalmanFilterType {
 //  }
 
   /// DDS Update step of the Kalman filter.
-  public func update(measurement z: Input, observationModel H: Input, covarienceOfObservationNoise R: Input) -> KalmanFilter<Input> {
+  public func update(
+    measurement z: Input,
+    observationModel H: Input,
+    covarienceOfObservationNoise R: Input
+  ) -> KalmanFilter<Input> {
 
     // observationModelTransposed   H_k^t  We cache it improve performance
     let H_t = H.transposed
