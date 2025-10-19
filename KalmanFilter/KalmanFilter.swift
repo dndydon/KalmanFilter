@@ -13,15 +13,15 @@ import Foundation
 /**
  Conventional Kalman Filter
  */
-public struct KalmanFilter<Type: KalmanInput>: KalmanFilterType {
+public struct KalmanFilter<Input: KalmanInput>: KalmanFilterType {
 
   /// x̂_k|k-1
-  public let stateEstimatePrior: Type
+  public let stateEstimatePrior: Input
 
   /// P_k|k-1
-  public let errorCovariancePrior: Type
+  public let errorCovariancePrior: Input
 
-  public init(stateEstimatePrior: Type, errorCovariancePrior: Type) {
+  public init(stateEstimatePrior: Input, errorCovariancePrior: Input) {
     self.stateEstimatePrior = stateEstimatePrior
     self.errorCovariancePrior = errorCovariancePrior
   }
@@ -36,10 +36,16 @@ public struct KalmanFilter<Type: KalmanInput>: KalmanFilterType {
 
    - returns: Another instance of Kalman filter with predicted x̂_k and P_k
    */
-  public func predict(stateTransitionModel: Type,
-                      controlInputModel: Type,
-                      controlVector: Type,
-                      covarianceOfProcessNoise: Type) -> KalmanFilter {
+  public func predict(stateTransitionModel: Input,
+                      controlInputModel: Input,
+                      controlVector: Input,
+                      covarianceOfProcessNoise: Input) -> KalmanFilter<Input> {
+
+    #if DEBUG
+    precondition(stateTransitionModel.columns == stateEstimatePrior.rows, "Shape mismatch: F.cols must equal x.rows")
+    precondition(controlInputModel.columns == controlVector.rows, "Shape mismatch: B.cols must equal u.rows")
+    precondition(stateTransitionModel.rows == errorCovariancePrior.rows && stateTransitionModel.columns == errorCovariancePrior.columns, "Shape mismatch: F must match P dimensions")
+    #endif
 
     // predictedStateEstimate   x̂_k|k-1 = F_k * x̂_k-1|k-1 + B_k * u_k
     let predictedStateEstimate = stateTransitionModel * stateEstimatePrior + controlInputModel * controlVector
@@ -51,8 +57,19 @@ public struct KalmanFilter<Type: KalmanInput>: KalmanFilterType {
                         errorCovariancePrior: predictedEstimateCovariance)
   }
 
+  public func update(
+    measurement z: Input,
+    observationModel H: Input,
+    covarienceOfObservationNoise R: Input
+  ) -> KalmanFilter<Input> {
+    return update(measurement: z,
+                  observationModel: H,
+                  covarienceOfObservationNoise: R,
+                  useJosephForm: false)
+  }
+
   /**
-   Update step in Kalman filter. We update our prediction with the measurements that we make
+   Update step in Kalman filter. We update our prediction with the measurements that we make
 
    - parameter measurement: z_k
    - parameter observationModel: H_k
@@ -60,36 +77,18 @@ public struct KalmanFilter<Type: KalmanInput>: KalmanFilterType {
 
    - returns: Updated with the measurements version of Kalman filter with new x̂_k and P_k
    */
-//  DDS 8/3/25 re-wrote the following, below
-//  public func oldupdate(measurement: Type,
-//                     observationModel: Type,
-//                     covarienceOfObservationNoise: Type) -> KalmanFilter {
-//
-//    // H_k^t transposed. We cache it improve performance
-//    let observationModelTransposed = observationModel.transposed
-//
-//    // ỹ_k = z_k - H_k * x̂_k|k-1
-//    let measurementResidual = measurement - observationModel * stateEstimatePrior
-//    // S_k = H_k * P_k|k-1 * H_k^t + R_k
-//    let residualCovariance = observationModel * errorCovariancePrior * observationModelTransposed + covarienceOfObservationNoise
-//    // K_k = P_k|k-1 * H_k^t * S_k^-1
-//    let kalmanGain = errorCovariancePrior * observationModelTransposed * residualCovariance.inversed
-//
-//    // x̂_k|k = x̂_k|k-1 + K_k * ỹ_k
-//    let posterioriStateEstimate = stateEstimatePrior + kalmanGain * measurementResidual
-//    // P_k|k = (I - K_k * H_k) * P_k|k-1
-//    let posterioriEstimateCovariance = (kalmanGain * observationModel).additionToUnit * errorCovariancePrior
-//
-//    return KalmanFilter(stateEstimatePrior: posterioriStateEstimate,
-//                        errorCovariancePrior: posterioriEstimateCovariance)
-//  }
-
-  /// DDS Update step of the Kalman filter.
   public func update(
     measurement z: Input,
     observationModel H: Input,
-    covarienceOfObservationNoise R: Input
+    covarienceOfObservationNoise R: Input,
+    useJosephForm: Bool = false
   ) -> KalmanFilter<Input> {
+
+    #if DEBUG
+    precondition(H.columns == stateEstimatePrior.rows, "Shape mismatch: H.cols must equal x.rows")
+    precondition(H.rows == R.rows && H.rows == R.columns, "Shape mismatch: R must be square and match H rows")
+    precondition(errorCovariancePrior.rows == errorCovariancePrior.columns, "P must be square")
+    #endif
 
     // observationModelTransposed   H_k^t  We cache it improve performance
     let H_t = H.transposed
@@ -103,14 +102,39 @@ public struct KalmanFilter<Type: KalmanInput>: KalmanFilterType {
     // kalmanGain   K_k = P_k|k-1 * H_k^t * S_k^-1
     let K = errorCovariancePrior * H_t * S.inversed
 
-
     // posterioriStateEstimate    x̂_k|k = x̂_k|k-1 + K_k * ỹ_k
     let x_upd = stateEstimatePrior + K * y
 
-    // posterioriEstimateCovariance   P_k|k = (I - K_k * H_k) * P_k|k-1
     let I = Input.identityOfSize(errorCovariancePrior.rows)
-    let P_upd = (I - K * H) * errorCovariancePrior
+    let KH = K * H
+    let P_upd: Input
+    if useJosephForm {
+      let left = (I - KH)
+      P_upd = left * errorCovariancePrior * left.transposed + K * R * K.transposed
+    } else {
+      P_upd = (I - KH) * errorCovariancePrior
+    }
 
     return KalmanFilter<Input>(stateEstimatePrior: x_upd, errorCovariancePrior: P_upd)
+  }
+
+  public mutating func predictInPlace(stateTransitionModel: Input,
+                                      controlInputModel: Input,
+                                      controlVector: Input,
+                                      covarianceOfProcessNoise: Input) {
+    self = predict(stateTransitionModel: stateTransitionModel,
+                   controlInputModel: controlInputModel,
+                   controlVector: controlVector,
+                   covarianceOfProcessNoise: covarianceOfProcessNoise)
+  }
+
+  public mutating func updateInPlace(measurement z: Input,
+                                     observationModel H: Input,
+                                     covarienceOfObservationNoise R: Input,
+                                     useJosephForm: Bool = false) {
+    self = update(measurement: z,
+                  observationModel: H,
+                  covarienceOfObservationNoise: R,
+                  useJosephForm: useJosephForm)
   }
 }

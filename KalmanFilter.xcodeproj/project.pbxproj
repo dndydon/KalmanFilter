@@ -17,6 +17,7 @@
 		CEF007831D650AEE0084F081 /* KalmanFilter.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CEF007781D650AEE0084F081 /* KalmanFilter.framework */; };
 		CEF007881D650AEE0084F081 /* KalmanFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEF007871D650AEE0084F081 /* KalmanFilterTests.swift */; };
 		F81C78C82E3C5127008AB9A9 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = F81C78C72E3C5127008AB9A9 /* README.md */; };
+		F87335002EA4C63800A9B882 /* KalmanFilterSwiftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F87334FF2EA4C63800A9B882 /* KalmanFilterSwiftTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -43,6 +44,7 @@
 		CEF007871D650AEE0084F081 /* KalmanFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KalmanFilterTests.swift; sourceTree = "<group>"; };
 		CEF007891D650AEE0084F081 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F81C78C72E3C5127008AB9A9 /* README.md */ = {isa = PBXFileReference; explicitFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		F87334FF2EA4C63800A9B882 /* KalmanFilterSwiftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KalmanFilterSwiftTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -100,6 +102,7 @@
 			isa = PBXGroup;
 			children = (
 				CEF007871D650AEE0084F081 /* KalmanFilterTests.swift */,
+				F87334FF2EA4C63800A9B882 /* KalmanFilterSwiftTests.swift */,
 				CEA8B1EE1D7F1B99009E3AAD /* MatrixTests.swift */,
 				CE866F251D80A63400B5A9DD /* DoubleExtensionTests.swift */,
 				CEF007891D650AEE0084F081 /* Info.plist */,
@@ -232,6 +235,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CE866F261D80A63400B5A9DD /* DoubleExtensionTests.swift in Sources */,
+				F87335002EA4C63800A9B882 /* KalmanFilterSwiftTests.swift in Sources */,
 				CEA8B1EF1D7F1B99009E3AAD /* MatrixTests.swift in Sources */,
 				CEF007881D650AEE0084F081 /* KalmanFilterTests.swift in Sources */,
 			);
@@ -383,7 +387,7 @@
 				ENABLE_MODULE_VERIFIER = YES;
 				INFOPLIST_FILE = KalmanFilter/Info.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
-				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -413,7 +417,7 @@
 				ENABLE_MODULE_VERIFIER = YES;
 				INFOPLIST_FILE = KalmanFilter/Info.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
-				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -433,6 +437,7 @@
 			buildSettings = {
 				DEAD_CODE_STRIPPING = YES;
 				INFOPLIST_FILE = KalmanFilterTests/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -450,6 +455,7 @@
 			buildSettings = {
 				DEAD_CODE_STRIPPING = YES;
 				INFOPLIST_FILE = KalmanFilterTests/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
