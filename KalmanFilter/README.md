@@ -4,6 +4,10 @@
 *  Created by Oleksii Dykan on 2016-10-11.
 *  Copyright © 2016 Oleksii Dykan. All rights reserved.
 
+## Goal: Update this project to use the latest and greatest platforms and Accelerate framework. 
+
+Refactor and add tests. "Adopt the project" as Contributor on GitHub. 
+
 ```swift
 import Foundation
 

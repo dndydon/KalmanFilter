@@ -17,3 +17,4 @@ FOUNDATION_EXPORT const unsigned char KalmanFilterVersionString[];
 // In this header, you should import all the public headers of your framework using statements like #import <KalmanFilter/PublicHeader.h>
 
 
+//  Do we need to import Accelerate headers too, to get the new names??

@@ -9,6 +9,78 @@
 import Foundation
 import Accelerate
 
+
+protocol MatrixInverting {
+  var inversed: Matrix { get }
+}
+
+private extension Matrix {
+  /// Perform LU factorization of a square matrix using LAPACK dgetrf.
+  /// - Returns: Tuple (a, ipiv, info) where `a` holds the LU factors, `ipiv` pivot indices, and `info` is the LAPACK status.
+  /// - Important: Requires Other Swift Flags: -DACCELERATE_NEW_LAPACK
+  func luFactorized() -> (a: [Double], ipiv: [Int32], info: Int32) {
+    assert(isSquare, "Matrix should be square")
+
+    var a = grid
+    let n: Int32 = Int32(rows)
+    var lda: Int32 = n
+    var info: Int32 = 0
+    var ipiv = [Int32](repeating: 0, count: Int(n))
+
+    a.withUnsafeMutableBufferPointer { aPtr in
+      ipiv.withUnsafeMutableBufferPointer { ipivPtr in
+        var m = n
+        var nn = n
+        var ldaLocal = lda
+
+        // Accelerate.dgetrf(...)  this fails to see the symbol.
+
+        // Deprecation warnings are the fallback for this project.
+
+        #if ACCELERATE_NEW_LAPACK
+        dgetrf_(&m, &nn, aPtr.baseAddress!, &ldaLocal, ipivPtr.baseAddress!, &info)
+        // dgetrf() // doesn't compile
+        #else
+        preconditionFailure("Enable -DACCELERATE_NEW_LAPACK to use LAPACK dgetrf.")
+        #endif
+        lda = ldaLocal
+      }
+    }
+
+    return (a, ipiv, info)
+  }
+
+  /// Solve A * X = B using an LU factorization produced by dgetrf, via LAPACK dgetrs.
+  /// - Parameters:
+  ///   - a: In/out buffer holding LU factors of A (from dgetrf).
+  ///   - ipiv: Pivot indices from dgetrf.
+  ///   - b: In/out buffer holding RHS B on input and solution X on output; shape n x nrhs.
+  ///   - rhsColumns: Number of RHS columns (nrhs).
+  /// - Returns: LAPACK info code; 0 means success.
+  func luSolve(a: inout [Double], ipiv: inout [Int32], b: inout [Double], rhsColumns: Int) -> Int32 {
+    var n: Int32 = Int32(rows)
+    var nrhs: Int32 = Int32(rhsColumns)
+    var lda: Int32 = n
+    var ldb: Int32 = n
+    var info: Int32 = 0
+    var trans: Int8 = 78 /* 'N' */
+
+    #if ACCELERATE_NEW_LAPACK
+    a.withUnsafeMutableBufferPointer { aPtr in
+      ipiv.withUnsafeMutableBufferPointer { ipivPtr in
+        b.withUnsafeMutableBufferPointer { bPtr in
+          dgetrs_(&trans, &n, &nrhs, aPtr.baseAddress!, &lda, ipivPtr.baseAddress!, bPtr.baseAddress!, &ldb, &info)
+        }
+      }
+    }
+    #else
+    preconditionFailure("Enable -DACCELERATE_NEW_LAPACK to use LAPACK dgetrs.")
+    #endif
+
+    return info
+  }
+}
+
 public struct Matrix: Equatable {
   // MARK: - Properties
   public let rows: Int, columns: Int
@@ -137,7 +209,7 @@ public func == (lhs: Matrix, rhs: Matrix) -> Bool {
 }
 
 // MARK: -  Matrix as KalmanInput
-extension Matrix: KalmanInput {
+extension Matrix: KalmanInput, MatrixInverting {
   /**
    [Transposed](https://en.wikipedia.org/wiki/Transpose)
    version of matrix
@@ -176,33 +248,76 @@ extension Matrix: KalmanInput {
    [it is invertible](https://en.wikipedia.org/wiki/Invertible_matrix)
    */
   public var inversed: Matrix {
-    assert(isSquare, "Matrix should be square")
-    
+    assert(isSquare, "Matrix must be square")
+
+    #if !ACCELERATE_NEW_LAPACK
+    preconditionFailure("Enable -DACCELERATE_NEW_LAPACK to use LAPACK dgetrf/dgetri.")
+    #else
     if rows == 1 {
-      return Matrix(grid: [1/self[0, 0]], rows: 1, columns: 1)
+      return Matrix(grid: [1 / self[0, 0]], rows: 1, columns: 1)
     }
-    
-    var inMatrix: [Double] = grid
-    // Get the dimensions of the matrix. An NxN matrix has N^2
-    // elements, so sqrt( N^2 ) will return N, the dimension
-    var N: __CLPK_integer = __CLPK_integer(sqrt(Double(grid.count)))
-    var N2: __CLPK_integer = N
-    var N3: __CLPK_integer = N
-    var lwork = __CLPK_integer(grid.count)
-    // Initialize some arrays for the dgetrf_(), and dgetri_() functions
-    var pivots: [__CLPK_integer] = [__CLPK_integer](repeating: 0, count: grid.count)
-    var workspace: [Double] = [Double](repeating: 0.0, count: grid.count)
-    var error: __CLPK_integer = 0
-    
-    // Perform LU factorization
-    dgetrf_(&N, &N2, &inMatrix, &N3, &pivots, &error)
-    // Calculate inverse from LU factorization
-    dgetri_(&N, &inMatrix, &N2, &pivots, &workspace, &lwork, &error)
-    
-    if error != 0 {
-      assertionFailure("Matrix Inversion Failure")
+
+    var (a, ipiv, info) = luFactorized()
+    precondition(info == 0, "LU factorization failed (info=\(info))")
+
+    // Workspace query for dgetri
+    let n: Int32 = Int32(rows)
+    var lda: Int32 = n
+    var lwork: Int32 = -1
+    var wkopt = [Double](repeating: 0.0, count: 1)
+    var info2: Int32 = 0
+
+    a.withUnsafeMutableBufferPointer { aPtr in
+      ipiv.withUnsafeMutableBufferPointer { ipivPtr in
+        var nLocal = n
+        var ldaLocal = lda
+        var lworkLocal = lwork
+        dgetri_(&nLocal, aPtr.baseAddress!, &ldaLocal, ipivPtr.baseAddress!, &wkopt, &lworkLocal, &info2)
+        lwork = lworkLocal
+        lda = ldaLocal
+      }
     }
-    return Matrix.init(grid: inMatrix, rows: rows, columns: rows)
+    precondition(info2 == 0, "Workspace query failed (info=\(info2))")
+
+    lwork = max(1, Int32(wkopt[0]))
+    var work = [Double](repeating: 0.0, count: Int(lwork))
+
+    a.withUnsafeMutableBufferPointer { aPtr in
+      ipiv.withUnsafeMutableBufferPointer { ipivPtr in
+        var nLocal = n
+        var ldaLocal = lda
+        var lworkLocal = lwork
+        dgetri_(&nLocal, aPtr.baseAddress!, &ldaLocal, ipivPtr.baseAddress!, &work, &lworkLocal, &info2)
+        lwork = lworkLocal
+        lda = ldaLocal
+      }
+    }
+    precondition(info2 == 0, "Matrix inversion failed (info=\(info2))")
+
+    return Matrix(grid: a, rows: rows, columns: rows)
+    #endif
+  }
+
+  /// Solve the linear system A * X = B without explicitly forming the inverse.
+  /// This is preferred over computing A^{-1} for numerical stability and performance.
+  /// - Parameter B: Right-hand side matrix (n x k).
+  /// - Returns: Solution X (n x k).
+  public func solved(for B: Matrix) -> Matrix {
+    assert(isSquare, "A must be square")
+    assert(B.rows == rows, "B must have the same row count as A")
+
+    #if !ACCELERATE_NEW_LAPACK
+    preconditionFailure("Enable -DACCELERATE_NEW_LAPACK to use LAPACK dgetrf/dgetrs.")
+    #else
+    var (a, ipiv, info) = luFactorized()
+    precondition(info == 0, "LU factorization failed (info=\(info))")
+
+    var x = B.grid // in-place solution; shape: n x nrhs
+    let status = luSolve(a: &a, ipiv: &ipiv, b: &x, rhsColumns: B.columns)
+    precondition(status == 0, "LU solve failed (info=\(status))")
+
+    return Matrix(grid: x, rows: B.rows, columns: B.columns)
+    #endif
   }
   
   /**
@@ -297,20 +412,18 @@ public func - (lhs: Matrix, rhs: Matrix) -> Matrix {
 public func * (lhs: Matrix, rhs: Matrix) -> Matrix {
   assert(lhs.columns == rhs.rows, "Left matrix columns should be the size of right matrix's rows")
   var resultMatrix = Matrix(rows: lhs.rows, columns: rhs.columns)
-  let order = CblasRowMajor
-  let atrans = CblasNoTrans
-  let btrans = CblasNoTrans
-  let α = 1.0
-  let β = 1.0
-  let resultColumns = resultMatrix.columns
   lhs.grid.withUnsafeBufferPointer { pa in
     rhs.grid.withUnsafeBufferPointer { pb in
       resultMatrix.grid.withUnsafeMutableBufferPointer { pc in
-        cblas_dgemm(order, atrans, btrans, Int32(lhs.rows), Int32(rhs.columns), Int32(lhs.columns), α, pa.baseAddress!, Int32(lhs.columns), pb.baseAddress!, Int32(rhs.columns), β, pc.baseAddress!, Int32(resultColumns))
+        vDSP_mmulD(pa.baseAddress!, 1,
+                   pb.baseAddress!, 1,
+                   pc.baseAddress!, 1,
+                   vDSP_Length(lhs.rows),
+                   vDSP_Length(rhs.columns),
+                   vDSP_Length(lhs.columns))
       }
     }
   }
-  
   return resultMatrix
 }
 
@@ -348,3 +461,4 @@ extension Matrix: CustomStringConvertible {
     return description
   }
 }
+
