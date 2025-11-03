@@ -3,24 +3,12 @@
 //  KalmanFilterTests
 //
 //  Created by Don Sleeter on 10/19/25.
-//  Copyright © 2025 Oleksii Dykan. All rights reserved.
+//  Copyright © 2025 Don Sleeter. All rights reserved.
 //
 
 import Testing
 @testable import KalmanFilter
 
-// Helper for approximate equality on Matrix
-extension Matrix {
-  func isApproximatelyEqual(to other: Matrix, tol: Double = 1e-8) -> Bool {
-    if rows != other.rows || columns != other.columns { return false }
-    for i in 0..<rows {
-      for j in 0..<columns {
-        if abs(self[i, j] - other[i, j]) > tol { return false }
-      }
-    }
-    return true
-  }
-}
 
 @Suite("KalmanFilter basic behavior")
 struct KalmanFilterSwiftTests {
@@ -35,7 +23,8 @@ struct KalmanFilterSwiftTests {
 
     var kf = KalmanFilter(stateEstimatePrior: x0, errorCovariancePrior: P0)
     // Predict with identity, zero control, zero process noise
-    kf = kf.predict(stateTransitionModel: I2, controlInputModel: Z2, controlVector: Matrix(vector: [0.0, 0.0]), covarianceOfProcessNoise: Z2)
+    kf = kf.predict(stateTransitionModel: I2, controlInputModel: Z2,
+                    controlVector: Matrix(vector: [0.0, 0.0]), covarianceOfProcessNoise: Z2)
 
     // Update with perfect measurement and zero measurement noise
     let z = Matrix(vector: [3.0, -2.0])
@@ -43,7 +32,10 @@ struct KalmanFilterSwiftTests {
     let R = Matrix(rows: 2, columns: 2) // zero
     kf = kf.update(measurement: z, observationModel: H, covarienceOfObservationNoise: R)
 
+    print("kf.stateEstimatePrior:", kf.stateEstimatePrior)
     #expect(kf.stateEstimatePrior.isApproximatelyEqual(to: z))
+
+    print("kf.errorCovariancePrior:", kf.errorCovariancePrior)
     #expect(kf.errorCovariancePrior.isApproximatelyEqual(to: Matrix(rows: 2, columns: 2)))
   }
 
@@ -77,7 +69,8 @@ struct KalmanFilterSwiftTests {
     var lastP = Double.infinity
 
     for _ in 0..<10 {
-      kf = kf.predict(stateTransitionModel: I1, controlInputModel: Z1, controlVector: Matrix(vector: [0.0]), covarianceOfProcessNoise: Z1)
+      kf = kf.predict(stateTransitionModel: I1, controlInputModel: Z1,
+                      controlVector: Matrix(vector: [0.0]), covarianceOfProcessNoise: Z1)
       kf = kf.update(measurement: z, observationModel: H, covarienceOfObservationNoise: R)
       let err = abs(kf.stateEstimatePrior[0, 0] - z[0, 0])
       let p = kf.errorCovariancePrior[0, 0]
@@ -118,10 +111,11 @@ struct KalmanFilterSwiftTests {
     #expect(kfJos.errorCovariancePrior[1, 1] >= -1e-10)
   }
 
-  @Test("Non-identity H and non-zero Q: predict grows covariance, update reduces it")
+  @Test("Non-identity H and non-zero Q: predict grows covariance, update reduces it. Test")
   func nonIdentityHAndProcessNoise() async throws {
     // State dimension 2, measurement dimension 1
     let F = Matrix(grid: [1, 1, 0, 1], rows: 2, columns: 2) // simple constant-velocity model
+    print("simple constant-velocity model:", F)
     let B = Matrix(rows: 2, columns: 2) // no control
     let u = Matrix(vector: [0.0, 0.0])
 
@@ -135,11 +129,16 @@ struct KalmanFilterSwiftTests {
     // Predict step should increase covariance roughly by Q contribution
     let P_before = kf.errorCovariancePrior
     kf = kf.predict(stateTransitionModel: F, controlInputModel: B, controlVector: u, covarianceOfProcessNoise: Q)
+    print("kf.predict:\n", kf, "\n")
     let P_afterPredict = kf.errorCovariancePrior
+    print("P_before:", P_before)
+    print("P_afterPredict:", P_afterPredict)
 
     // Trace should increase after predict due to added uncertainty
     let traceBefore = P_before[0,0] + P_before[1,1]
+    print("traceBefore:", traceBefore)
     let traceAfterPredict = P_afterPredict[0,0] + P_afterPredict[1,1]
+    print("traceAfterPredict:", traceAfterPredict)
     #expect(traceAfterPredict > traceBefore)
 
     // Update with a measurement should reduce covariance
@@ -147,6 +146,7 @@ struct KalmanFilterSwiftTests {
     kf = kf.update(measurement: z, observationModel: H, covarienceOfObservationNoise: R)
     let P_afterUpdate = kf.errorCovariancePrior
     let traceAfterUpdate = P_afterUpdate[0,0] + P_afterUpdate[1,1]
+    print("traceAfterUpdate:", traceAfterUpdate, "\n")
 
     #expect(traceAfterUpdate < traceAfterPredict)
   }

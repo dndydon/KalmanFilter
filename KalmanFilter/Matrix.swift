@@ -200,7 +200,24 @@ public struct Matrix: Equatable {
       grid[(row * columns) + column] = newValue
     }
   }
-}
+
+  //
+  /// Helper for approximate equality on Matrix
+  /// - Parameters:
+  ///   - other: Matrix
+  ///   - tol: tolerance, default is 1e-8
+  /// - Returns: bool indicating whether other matrix is within tol equality
+  public func isApproximatelyEqual(to other: Matrix, tol: Double = 1e-8) -> Bool {
+    if rows != other.rows || columns != other.columns { return false }
+    for i in 0..<rows {
+      for j in 0..<columns {
+        if abs(self[i, j] - other[i, j]) > tol { return false }
+      }
+    }
+    return true
+  }
+
+} // end of: public struct Matrix: Equatable
 
 // MARK: - Equatable
 
@@ -403,18 +420,43 @@ public func - (lhs: Matrix, rhs: Matrix) -> Matrix {
   return resultMatrix
 }
 
-
 /**
- Naive matrices multiplication
- 
- Complexity: O(n^3)
+ Performs matrix multiplication: C = A * B
+
+ - Preconditions:
+ - `lhs.columns == rhs.rows` (A[m×k] * B[k×n] = C[m×n])
+
+ - Complexity:
+ - O(m * n * k); for square matrices this is O(n^3).
+ - Uses Accelerate vDSP for optimized performance.
+
+ - Storage:
+ - Matrices are stored row-major in contiguous `grid` arrays.
+
+ - Returns:
+ - A new Matrix of shape (lhs.rows × rhs.columns).
  */
 public func * (lhs: Matrix, rhs: Matrix) -> Matrix {
-  assert(lhs.columns == rhs.rows, "Left matrix columns should be the size of right matrix's rows")
+  // Validate dimensions: A[m×k] * B[k×n] => C[m×n]
+  assert(lhs.columns == rhs.rows,
+         "Left matrix columns should be the size of right matrix's rows")
+
+  // Allocate result C with shape m×n
   var resultMatrix = Matrix(rows: lhs.rows, columns: rhs.columns)
+
+  // Perform C = A * B using vDSP (double-precision)
   lhs.grid.withUnsafeBufferPointer { pa in
     rhs.grid.withUnsafeBufferPointer { pb in
       resultMatrix.grid.withUnsafeMutableBufferPointer { pc in
+        // vDSP_mmulD parameters:
+        // A: pa.baseAddress!   (shape m×k, row-major)
+        // B: pb.baseAddress!   (shape k×n, row-major)
+        // C: pc.baseAddress!   (shape m×n, row-major)
+        // All strides are 1 for contiguous memory.
+        // Dimensions:
+        //   m = lhs.rows
+        //   n = rhs.columns
+        //   k = lhs.columns (== rhs.rows)
         vDSP_mmulD(pa.baseAddress!, 1,
                    pb.baseAddress!, 1,
                    pc.baseAddress!, 1,
@@ -424,6 +466,7 @@ public func * (lhs: Matrix, rhs: Matrix) -> Matrix {
       }
     }
   }
+
   return resultMatrix
 }
 
@@ -439,26 +482,69 @@ public func * (lhs: Double, rhs: Matrix) -> Matrix {
 // MARK: - CustomStringConvertible for debug output
 extension Matrix: CustomStringConvertible {
   public var description: String {
-    var description = ""
-    
+    // Helper to format numbers consistently.
+    func format(_ x: Double) -> String {
+      // Choose a compact but readable default. Adjust as needed.
+      return String(format: "%.6g", x)
+      //return String(format: "%.6f", x)
+      // Alternatives:
+      // return String(format: "%.1f", x)
+      // return String(format: "% .6e", x)
+    }
+
+    // Handle empty shapes gracefully
+    guard rows > 0 && columns > 0 else { return "\n  ⎡ ⎤\n" }
+
+    // Compute per-column widths based on formatted content
+    var colWidths = [Int](repeating: 0, count: columns)
+    for j in 0..<columns {
+      var w = 0
+      for i in 0..<rows {
+        let s = format(self[i, j])
+        if s.count > w { w = s.count }
+      }
+      colWidths[j] = w
+    }
+
+    // Build each row string with right-aligned columns
+    var lines: [String] = []
+    lines.reserveCapacity(rows)
     for i in 0..<rows {
-      let contents = (0..<columns).map{"\(self[i, $0])"}.joined(separator: "\t")
-      
+      var parts: [String] = []
+      parts.reserveCapacity(columns)
+      for j in 0..<columns {
+        let s = format(self[i, j])
+        let pad = max(0, colWidths[j] - s.count)
+        let cell = String(repeating: " ", count: pad) + s
+        parts.append(cell)
+      }
+      // Two spaces between columns for readability
+      let rowBody = parts.joined(separator: "  ")
+      lines.append(rowBody)
+    }
+
+    // Determine the inner width to align brackets consistently
+    let innerWidth = lines.map { $0.count }.max() ?? 0
+
+    func wrap(_ i: Int, _ body: String) -> String {
+      let padded = body + String(repeating: " ", count: max(0, innerWidth - body.count))
       switch (i, rows) {
         case (0, 1):
-          description += "(\t\(contents)\t)"
+          // Single-row matrix
+          return "  ( \(padded) )"
         case (0, _):
-          description += "⎛\t\(contents)\t⎞"
+          return "  ⎛ \(padded) ⎞"
         case (rows - 1, _):
-          description += "⎝\t\(contents)\t⎠"
+          return "  ⎝ \(padded) ⎠"
         default:
-          description += "⎜\t\(contents)\t⎥"
+          return "  ⎜ \(padded) ⎥"
       }
-      
-      description += "\n"
     }
-    
-    return description
+
+    var out = "\n"
+    for i in 0..<rows {
+      out += wrap(i, lines[i]) + "\n"
+    }
+    return out
   }
 }
-

@@ -22,10 +22,12 @@ extension Double: KalmanInput {
     return 1 - self
   }
 
+  // to conform to KalmanInput
   public static func identityOfSize(_ size: Int) -> Double {
     return 1.0
   }
 
+  // to conform to KalmanInput
   public var rows: Int {
     return 1
   }

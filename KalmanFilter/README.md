@@ -6,7 +6,7 @@
 
 ## Goal: Update this project to use the latest and greatest platforms and Accelerate framework. 
 
-Refactor and add tests. "Adopt the project" as Contributor on GitHub. 
+Refactor and add tests. "Adopt the project" or become a project contributor on GitHub. 
 
 ```swift
 import Foundation

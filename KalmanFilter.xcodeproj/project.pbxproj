@@ -15,10 +15,11 @@
 		CEAAE1F31D66661D00D29016 /* KalmanFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEAAE1F21D66661D00D29016 /* KalmanFilter.swift */; };
 		CEF0077C1D650AEE0084F081 /* KalmanFilter.h in Headers */ = {isa = PBXBuildFile; fileRef = CEF0077B1D650AEE0084F081 /* KalmanFilter.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		CEF007831D650AEE0084F081 /* KalmanFilter.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CEF007781D650AEE0084F081 /* KalmanFilter.framework */; };
-		CEF007881D650AEE0084F081 /* KalmanFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEF007871D650AEE0084F081 /* KalmanFilterTests.swift */; };
+		CEF007881D650AEE0084F081 /* KalmanFilter2DTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEF007871D650AEE0084F081 /* KalmanFilter2DTests.swift */; };
 		F87335002EA4C63800A9B882 /* KalmanFilterSwiftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F87334FF2EA4C63800A9B882 /* KalmanFilterSwiftTests.swift */; };
 		F8A5E7DE2EA5B3C400775822 /* Accelerate.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8A5E7DD2EA5B3C400775822 /* Accelerate.framework */; };
 		F8A5E7DF2EA5B3D800775822 /* Accelerate.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F8A5E7DD2EA5B3C400775822 /* Accelerate.framework */; settings = {ATTRIBUTES = (Required, ); }; };
+		F8B007E42EB43DA900D80AAD /* Double+ApproximateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8B007E32EB43DA900D80AAD /* Double+ApproximateTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -42,12 +43,13 @@
 		CEF0077B1D650AEE0084F081 /* KalmanFilter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KalmanFilter.h; sourceTree = "<group>"; };
 		CEF0077D1D650AEE0084F081 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		CEF007821D650AEE0084F081 /* KalmanFilterTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KalmanFilterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		CEF007871D650AEE0084F081 /* KalmanFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KalmanFilterTests.swift; sourceTree = "<group>"; };
+		CEF007871D650AEE0084F081 /* KalmanFilter2DTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KalmanFilter2DTests.swift; sourceTree = "<group>"; };
 		CEF007891D650AEE0084F081 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F81C78C72E3C5127008AB9A9 /* README.md */ = {isa = PBXFileReference; explicitFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		F87334FF2EA4C63800A9B882 /* KalmanFilterSwiftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KalmanFilterSwiftTests.swift; sourceTree = "<group>"; };
 		F87BB4CE2EA5DE9400D4A796 /* ACCELERATE_README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ACCELERATE_README.md; sourceTree = "<group>"; };
 		F8A5E7DD2EA5B3C400775822 /* Accelerate.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Accelerate.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.0.sdk/System/Library/Frameworks/Accelerate.framework; sourceTree = DEVELOPER_DIR; };
+		F8B007E32EB43DA900D80AAD /* Double+ApproximateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Double+ApproximateTests.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -108,11 +110,12 @@
 		CEF007861D650AEE0084F081 /* KalmanFilterTests */ = {
 			isa = PBXGroup;
 			children = (
-				CEF007871D650AEE0084F081 /* KalmanFilterTests.swift */,
+				CEF007871D650AEE0084F081 /* KalmanFilter2DTests.swift */,
 				F87334FF2EA4C63800A9B882 /* KalmanFilterSwiftTests.swift */,
 				CEA8B1EE1D7F1B99009E3AAD /* MatrixTests.swift */,
 				CE866F251D80A63400B5A9DD /* DoubleExtensionTests.swift */,
 				CEF007891D650AEE0084F081 /* Info.plist */,
+				F8B007E32EB43DA900D80AAD /* Double+ApproximateTests.swift */,
 			);
 			path = KalmanFilterTests;
 			sourceTree = "<group>";
@@ -249,9 +252,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				CE866F261D80A63400B5A9DD /* DoubleExtensionTests.swift in Sources */,
+				F8B007E42EB43DA900D80AAD /* Double+ApproximateTests.swift in Sources */,
 				F87335002EA4C63800A9B882 /* KalmanFilterSwiftTests.swift in Sources */,
 				CEA8B1EF1D7F1B99009E3AAD /* MatrixTests.swift in Sources */,
-				CEF007881D650AEE0084F081 /* KalmanFilterTests.swift in Sources */,
+				CEF007881D650AEE0084F081 /* KalmanFilter2DTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

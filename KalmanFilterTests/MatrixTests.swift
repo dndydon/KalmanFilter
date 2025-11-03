@@ -105,9 +105,9 @@ class MatrixTests: XCTestCase {
   
   func testAdditionToUnit() {
     let initialMatrix = Matrix([[4, 7, 1], [-2, 8, 3], [5, -4, 11]])
-    let properAddiotionToUnitMatrix = Matrix([[-3, -7, -1], [2, -7, -3], [-5, 4, -10]])
+    let properAdditionToUnitMatrix = Matrix([[-3, -7, -1], [2, -7, -3], [-5, 4, -10]])
     
-    XCTAssertEqual(initialMatrix.additionToUnit, properAddiotionToUnitMatrix)
+    XCTAssertEqual(initialMatrix.additionToUnit, properAdditionToUnitMatrix)
   }
   
   func testMatrixDeterminant() {
@@ -117,12 +117,15 @@ class MatrixTests: XCTestCase {
   
   func testMatrixInversed() {
     let initialMatrix = Matrix([[1, 2, 3], [0, 1, 4], [5, 6, 0]])
-    // Using accelerate causes a very slight precision issue
+    print("initialMatrix:", initialMatrix)
+    print("inverse:", initialMatrix.inversed)
+    // Using Accelerate causes a slight precision issue
     /// DDS commented changed the these values to work, 12/7/2022, 7/29/2025
     // original: let properInversedMatrix = Matrix([[-24.000000000000089, 18.000000000000068, 5.0000000000000178], [20.000000000000075, -15.000000000000055, -4.0000000000000142], [-5.0000000000000195, 4.0000000000000133, 1.0000000000000033]])
     // previous: let properInversedMatrix = Matrix([[-24.00000000000009, 18.000000000000068, 5.000000000000018], [20.000000000000075, -15.000000000000055, -4.000000000000014], [-5.00000000000002, 4.000000000000013, 1.0000000000000033]])
-    let properInversedMatrix = Matrix([[-24.00000000000004, 18.00000000000003, 5.000000000000007], [20.000000000000032, -15.000000000000023, -4.000000000000006], [-5.000000000000008, 4.000000000000005, 1.0000000000000016]])
-    XCTAssertEqual(initialMatrix.inversed, properInversedMatrix)
+    let handInversedMatrix = Matrix([[-24.00000000000004, 18.00000000000003, 5.000000000000007], [20.000000000000032, -15.000000000000023, -4.000000000000006], [-5.000000000000008, 4.000000000000005, 1.0000000000000016]])
+    print("handInversedMatrix:", handInversedMatrix)
+    XCTAssertEqual(initialMatrix.inversed, handInversedMatrix)
     XCTAssertEqual(Matrix(grid: [2], rows: 1, columns: 1).inversed, Matrix(grid: [1.0/2], rows: 1, columns: 1))
   }
   
@@ -140,7 +143,10 @@ class MatrixTests: XCTestCase {
     additionMatrix[1, 0] = matrixOne[1, 0] + matrixTwo[1, 0]
     additionMatrix[1, 1] = matrixOne[1, 1] + matrixTwo[1, 1]
     additionMatrix[1, 2] = matrixOne[1, 2] + matrixTwo[1, 2]
-    
+    print("--------------")
+    print("matrixOne:", matrixOne)
+    print("matrixTwo:", matrixTwo)
+    print("additionMatrix:", additionMatrix)
     XCTAssertEqual(matrixOne + matrixTwo, additionMatrix)
     
     subtractionMatrix[0, 0] = matrixOne[0, 0] - matrixTwo[0, 0]
@@ -150,6 +156,10 @@ class MatrixTests: XCTestCase {
     subtractionMatrix[1, 1] = matrixOne[1, 1] - matrixTwo[1, 1]
     subtractionMatrix[1, 2] = matrixOne[1, 2] - matrixTwo[1, 2]
     
+    print("--------------")
+    print("matrixOne:", matrixOne)
+    print("matrixTwo:", matrixTwo)
+    print("subtractionMatrix:", subtractionMatrix)
     XCTAssertEqual(matrixOne - matrixTwo, subtractionMatrix)
   }
   
@@ -157,15 +167,21 @@ class MatrixTests: XCTestCase {
     let matrixOne = Matrix([[3.0, 4, 2]])
     let matrixTwo = Matrix([[13, 9, 7, 15], [8, 7, 4, 6], [6, 4, 0, 3]])
     let multipliedMatrices = Matrix([[83.0, 63, 37, 75]])
-    
+    print("matrixOne:", matrixOne)
+    print("matrixTwo:", matrixTwo)
+    print("matrixOne * matrixTwo:", multipliedMatrices)
     XCTAssertEqual(matrixOne * matrixTwo, multipliedMatrices)
   }
   
   func testMatrixMultiplicationByScalar() {
     let matrix = Matrix(grid: [1, 2, 3, 4], rows: 2, columns: 2)
-    
+    print("2by2matrix: ", matrix)
     XCTAssertEqual(matrix * 2, Matrix([[2, 4], [6, 8]]))
+
+    print("2by2matrix*2: ", matrix * 2)
     XCTAssertEqual(2 * matrix, Matrix([[2, 4], [6, 8]]))
+
+    print("2by2matrix*0.5: ", matrix * 0.5)
     XCTAssertEqual(matrix * 0.5, Matrix([[0.5, 1], [1.5, 2]]))
   }
   
@@ -174,10 +190,17 @@ class MatrixTests: XCTestCase {
                          [0.0, 2.0, 3.0, 4.0],
                          [0.0, 2.0, 3.0, 4.0]])
     
-    let string = "⎛\t0.0\t2.0\t3.0\t4.0\t⎞\n" +
-    "⎜\t0.0\t2.0\t3.0\t4.0\t⎥\n" +
-    "⎝\t0.0\t2.0\t3.0\t4.0\t⎠\n"
-    XCTAssertEqual(matrix.description, string)
-    XCTAssertEqual(Matrix([[0.0, 2.0, 3.0, 4.0]]).description, "(\t0.0\t2.0\t3.0\t4.0\t)\n")
+    let correctMatrix = """
+    
+      ⎛ 0  2  3  4 ⎞
+      ⎜ 0  2  3  4 ⎥
+      ⎝ 0  2  3  4 ⎠
+    
+    """
+
+    print("3by4matrix: ", matrix)
+    XCTAssertEqual(matrix.description, correctMatrix)
+    print(Matrix([[0.0, 2.0, 3.0, 4.0]]).description)
+    XCTAssertEqual(Matrix([[0.0, 2.0, 3.0, 4.0]]).description, "\n  ( 0  2  3  4 )\n")
   }
 }
