@@ -12,8 +12,8 @@ import Testing
 
 @Suite("KalmanFilter 2D test")
 struct KalmanFilter2DTests {
-@Test
-  func testKalmanFilter2D() {
+
+  @Test func testKalmanFilter2D() {
     let measurements = [1.0, 2.0, 3.0]
     let accuracy = 0.00001
 
@@ -126,6 +126,7 @@ struct KalmanFilter2DPositionVelocityTests {
     ], rows: 4, columns: 4)
 
     var kf = KalmanFilter(stateEstimatePrior: x0, errorCovariancePrior: P0)
+    print("KalmanFilter:", kf)
 
     // Deterministic noisy position measurements around a diagonal motion (vx = vy = 1)
     let measurements: [(Double, Double)] = [
@@ -149,7 +150,10 @@ struct KalmanFilter2DPositionVelocityTests {
                       controlInputModel: B,
                       controlVector: u,
                       covarianceOfProcessNoise: Q)
+      print("KF meas \(z):", kf)
     }
+
+    print("KF final:", kf)
 
     // Expect near (5,5) with velocities near (1,1)
     // With this short horizon and R=2, the position estimate can be ~1 off the final true position.
@@ -382,8 +386,7 @@ struct KalmanFilter2DPositionVelocityTests {
     #expect(P[1,1] > 1 && P[3,3] > 1)
   }
 
-  @Test("Rocket altitude-only measurements with unknown velocity; detect apogee time")
-  func rocketAltitudeOnlyApogeeDetection() throws {
+  @Test("Rocket altitude-only measurements with unknown velocity; detect apogee time") func rocketAltitudeOnlyApogeeDetection() throws {
     // State: [h, v]^T (altitude, vertical velocity) with constant acceleration model (gravity), dt = 0.1s
     // We simulate a simple flight: initial upward velocity, gravity pulling down, with noisy altitude measurements.
     // Goal: filter estimates and detect apogee (v ≈ 0 crossing from + to -) near the true time.
@@ -421,9 +424,11 @@ struct KalmanFilter2DPositionVelocityTests {
 
     // Initial conditions: launch from 0 m, unknown velocity (wide prior)
     let x0 = Matrix(vector: [0.0, 50.0]) // initial guess velocity 50 m/s upward
+
+    let cvPrior = [10.0, 40.0]  // DDS variable
     let P0 = Matrix(grid: [
-      100, 0,
-      0,   400
+      cvPrior[0], 0,
+      0, cvPrior[1]
     ], rows: 2, columns: 2)
 
     var kf = KalmanFilter(stateEstimatePrior: x0, errorCovariancePrior: P0)
@@ -447,6 +452,7 @@ struct KalmanFilter2DPositionVelocityTests {
       let meas = trueH + noise
       measurements.append(meas)
     }
+    print(measurements.map { String(format: "%.6g", $0) }.joined(separator: ", "))
 
     // Run filter
     var apogeeStepEstimated: Int? = nil
@@ -474,8 +480,9 @@ struct KalmanFilter2DPositionVelocityTests {
 
     // Covariance should have decreased from prior
     let P = kf.errorCovariancePrior
-    #expect(P[0,0] < 100)
-    #expect(P[1,1] < 400)
+    #expect(P[0,0] < cvPrior[0] * 0.05) // less than 5% of original cv?
+    #expect(P[1,1] < cvPrior[1] * 0.01) // less than 1% of original cv?
+    print("kf.errorCovariancePrior:", P[0,0], P[1,1])
   }
 }
 

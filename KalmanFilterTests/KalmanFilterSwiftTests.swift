@@ -26,6 +26,8 @@ struct KalmanFilterSwiftTests {
     kf = kf.predict(stateTransitionModel: I2, controlInputModel: Z2,
                     controlVector: Matrix(vector: [0.0, 0.0]), covarianceOfProcessNoise: Z2)
 
+    print("covariance:", Z2)
+
     // Update with perfect measurement and zero measurement noise
     let z = Matrix(vector: [3.0, -2.0])
     let H = I2
